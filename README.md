@@ -16,6 +16,8 @@ Use your TV remote via HDMI-CEC as a virtual DualSense controller on your jailbr
 - **No double presses** in the PS5 Home Screen and PS menu.
 - **Clean stop** — Stop it from the web panel, or create `/data/cec2pad/stop`.
 
+[![Buy Me A Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/nikkon)
+
 ## Build
 
 You need `git`, `make` and LLVM 18.
