@@ -1,0 +1,79 @@
+name: release
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LLVM_CONFIG: /usr/bin/llvm-config-18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Read version
+        id: ver
+        run: |
+          VERSION=$(sed -n 's/^#define C2P_VERSION "\(.*\)"/\1/p' src/version.h)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Check if release already exists
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.ver.outputs.tag }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Toolchain
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18
+
+      - name: Host tests
+        if: steps.check.outputs.exists == 'false'
+        run: make test
+
+      - uses: actions/cache@v6
+        if: steps.check.outputs.exists == 'false'
+        with:
+          path: .sdk
+          key: sdk-${{ runner.os }}-${{ hashFiles('scripts/fetch-sdk.sh') }}
+
+      - name: Pinned PS5 payload SDK
+        if: steps.check.outputs.exists == 'false'
+        run: scripts/fetch-sdk.sh
+
+      - name: Build ELF and checksums
+        if: steps.check.outputs.exists == 'false'
+        run: |
+          export PS5_PAYLOAD_SDK="$PWD/.sdk"
+          make
+          ELF="build/cec2pad_v${{ steps.ver.outputs.version }}.elf"
+          test -f "$ELF"
+          (cd build && sha256sum "cec2pad_v${{ steps.ver.outputs.version }}.elf" > SHA256SUMS.txt)
+          cat build/SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          ELF="build/cec2pad_v${{ steps.ver.outputs.version }}.elf"
+          gh release create "$TAG" \
+            "$ELF" \
+            build/SHA256SUMS.txt \
+            --title "ps5-cec2pad $TAG" \
+            --generate-notes

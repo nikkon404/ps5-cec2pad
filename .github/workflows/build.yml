@@ -1,0 +1,33 @@
+name: build
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LLVM_CONFIG: /usr/bin/llvm-config-18
+    steps:
+      - uses: actions/checkout@v7
+      - name: Toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 llvm-18
+      - name: Host tests
+        run: make test
+      - uses: actions/cache@v6
+        with:
+          path: .sdk
+          key: sdk-${{ runner.os }}-${{ hashFiles('scripts/fetch-sdk.sh') }}
+      - name: Pinned PS5 payload SDK
+        run: scripts/fetch-sdk.sh
+      - name: Build ELF
+        run: |
+          export PS5_PAYLOAD_SDK="$PWD/.sdk"
+          make
+          file build/cec2pad_v*.elf

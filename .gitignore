@@ -1,0 +1,13 @@
+/build/
+/.sdk/
+*.o
+*.elf
+*.log
+.DS_Store
+._*
+# Never commit console files.
+*.sprx
+*.prx
+*.self
+*.bin
+*.dump
