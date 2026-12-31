@@ -73,8 +73,29 @@ jobs:
         run: |
           TAG="${{ steps.ver.outputs.tag }}"
           ELF="build/cec2pad_v${{ steps.ver.outputs.version }}.elf"
+          cat > release-notes.md <<'EOF'
+          ## ps5-cec2pad v${{ steps.ver.outputs.version }}
+
+          Use your TV remote (HDMI-CEC) as a virtual DualSense on a jailbroken PS5 — perfect for Stremio and other media apps with your controller off.
+
+          ### Features
+          - Works out of the box: Arrows → D-pad, OK → Cross, Back → Circle, Hold OK → PS
+          - **Remap any TV remote button** to any controller button in Advanced mode at `http://<PS5-IP>:8420` — saved automatically
+          - Automatic handoff: real DualSense connected = virtual pad steps aside
+          - No double presses on the Home Screen / PS menu
+          - Clean stop from the web panel
+
+          ### Install
+          1. Download `cec2pad_v${{ steps.ver.outputs.version }}.elf` below
+          2. Load it with pldmgr (start from the Home Screen)
+          3. Open `http://<PS5-IP>:8420` in your browser
+
+          ### Notes
+          - Tested on firmware 14.40 only
+          - Verify download with `SHA256SUMS.txt`
+          EOF
           gh release create "$TAG" \
             "$ELF" \
             build/SHA256SUMS.txt \
             --title "ps5-cec2pad $TAG" \
-            --generate-notes
+            --notes-file release-notes.md
