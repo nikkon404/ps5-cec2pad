@@ -32,19 +32,19 @@ sudo apt-get install clang-18 lld-18 llvm-18
 
 scripts/fetch-sdk.sh
 export PS5_PAYLOAD_SDK=$PWD/.sdk
-make          # builds build/cec2pad_v0.3.elf
+make          # builds build/cec2pad_v0.4.elf
 make test     # runs tests (no SDK needed)
 ```
 
 ## Load
 
-Send `build/cec2pad_v0.3.elf` with your payload manager (e.g. `pldmgr`), or with any ELF loader on port `9021`:
+Send `build/cec2pad_v0.4.elf` with your payload manager (e.g. `pldmgr`), or with any ELF loader on port `9021`:
 
 ```bash
-python3 -c 'import socket,sys; s=socket.create_connection((sys.argv[1],9021),10); s.sendall(open(sys.argv[2],"rb").read()); s.close()' <PS5-IP> build/cec2pad_v0.3.elf
+python3 -c 'import socket,sys; s=socket.create_connection((sys.argv[1],9021),10); s.sendall(open(sys.argv[2],"rb").read()); s.close()' <PS5-IP> build/cec2pad_v0.4.elf
 ```
 
-Keep the filename `cec2pad_v0.3.elf` — payload managers read the name and version from it.
+Keep the filename `cec2pad_v0.4.elf` — payload managers read the name and version from it.
 
 After loading, a notification on the PS5 shows the web panel address: `http://<PS5-IP>:8420`
 

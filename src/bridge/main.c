@@ -6,8 +6,8 @@
  * ACTIVE  the virtual pad exists and follows the remote. A real controller, a
  *         change of user or an error removes it and leaves this state.
  *
- * When it cannot be told whether a real controller is connected, the bridge stops
- * rather than guess.
+ * When the log has not said whether a real controller is connected, the virtual pad
+ * is added with no button held, and is removed if the log then lists another one.
  */
 #include <stdio.h>
 #include <string.h>
@@ -163,7 +163,6 @@ static outcome wait_clear(bridge *self)
     uint64_t next_check = start;
     uint64_t clear_since = 0;
     bool told = false;
-    bool told_unknown = false;
     outcome result = OUT_ERROR;
     for (;;)
     {
@@ -190,27 +189,25 @@ static outcome wait_clear(bridge *self)
         {
             next_check = now + 500;
             pad_presence presence = user_pads_check(&users);
-            /* The pad service gave no answer: the log's own table may. */
-            const bool from_log = presence == PRESENCE_UNKNOWN && self->tracker.tables > 0;
+            /* On 14.40 the pad service never answers a payload; the log may. */
+            const bool from_log = presence == PRESENCE_UNKNOWN;
             if (from_log)
-                presence = self->tracker.other_count > 0 ? PRESENCE_CONNECTED : PRESENCE_NONE;
+            {
+                const ctl_presence others = ctl_others(&self->tracker);
+                if (others == CTL_CONNECTED)
+                    presence = PRESENCE_CONNECTED;
+                else if (others == CTL_ALONE)
+                    presence = PRESENCE_NONE;
+            }
 
-            if (presence != PRESENCE_NONE)
+            /* Still unknown: the log prints its table only on a change, and there is
+             * none when the console was turned on with the TV remote. Go on: adding
+             * the virtual pad makes it print one, and run_active holds no button
+             * until that table shows that no real controller is connected. */
+            if (presence == PRESENCE_CONNECTED)
                 clear_since = 0;
             else if (clear_since == 0)
                 clear_since = now;
-            /* probe-001.log (14.40): scePadOpen(user, 0, 0) from a payload always
-             * failed, so the pad service said UNKNOWN even with the controller on
-             * and off. Staying UNKNOWN is therefore normal and must not stop the
-             * bridge: it waits (injecting nothing) until the kernel log settles it. */
-            if (presence == PRESENCE_UNKNOWN && !told_unknown)
-            {
-                told_unknown = true;
-                log_line("wait: cannot tell yet whether a controller is connected; "
-                         "waiting, nothing is injected");
-                notify("cec2pad: turn the DualSense OFF now.\n"
-                       "Already off? Turn it on, then off again.%s", panel_line());
-            }
 
             if (presence == PRESENCE_CONNECTED && !told)
             {
@@ -223,9 +220,12 @@ static outcome wait_clear(bridge *self)
             if (clear_since != 0 && now - clear_since >= CLEAR_MS &&
                 now - self->last_added_ms >= CLEAR_MS)
             {
-                log_line("wait: no controller, by %s (klog others=%d)",
-                         from_log ? "the kernel log" : "the pad service",
-                         self->tracker.other_count);
+                if (presence == PRESENCE_UNKNOWN)
+                    log_line("wait: no controller seen; adding the virtual pad to get a table");
+                else
+                    log_line("wait: no controller, by %s (klog others=%d)",
+                             from_log ? "the kernel log" : "the pad service",
+                             self->tracker.other_count);
                 ctl_forget_others(&self->tracker);
                 result = OUT_CLEAR;
                 break;
@@ -306,7 +306,7 @@ static outcome run_active(bridge *self, unsigned tables_before)
             if (!confirmed && now - start >= TABLE_WAIT_MS && !self->base.trust_pad_check)
             {
                 log_line("active: klog showed no controller table, so being alone is not "
-                         "confirmed, stopping (see trust_pad_check in docs/TESTING.md)");
+                         "confirmed, stopping (see trust_pad_check)");
                 return OUT_ERROR;
             }
             if (confirmed || now - start >= TABLE_WAIT_MS)
