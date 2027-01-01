@@ -3,6 +3,6 @@
 #define C2P_VERSION_H
 
 /* Also in the bridge's file name (Makefile): payload managers read it from there. */
-#define C2P_VERSION "0.3"
+#define C2P_VERSION "0.4"
 
 #endif

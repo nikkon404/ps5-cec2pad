@@ -61,9 +61,17 @@ typedef struct ctl_tracker
     int pending_count;
 } ctl_tracker;
 
+typedef enum ctl_presence
+{
+    CTL_UNKNOWN,  /* the log has said nothing yet: it only speaks on a change */
+    CTL_ALONE,    /* a table was read and nothing else is connected */
+    CTL_CONNECTED /* another controller is connected */
+} ctl_presence;
+
 ctl_event ctl_parse(const char *line);
 
 void ctl_init(ctl_tracker *tracker);
+ctl_presence ctl_others(const ctl_tracker *tracker);
 ctl_event ctl_feed(ctl_tracker *tracker, const char *line);
 /* Call when no more rows are coming: a table that was being read is complete. */
 void ctl_quiet(ctl_tracker *tracker);

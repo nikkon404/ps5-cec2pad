@@ -201,6 +201,39 @@ static void test_reconnect(void)
     CHECK(tracker.other_count == 0);
 }
 
+/* The console was turned on with the TV remote: the log is silent until our own pad
+ * is added, and the table that follows settles it. */
+static void test_silent_start(void)
+{
+    ctl_tracker tracker;
+    ctl_init(&tracker);
+    CHECK(ctl_others(&tracker) == CTL_UNKNOWN);
+    ctl_feed(&tracker, added_ours);
+    ctl_set_own(&tracker, OURS);
+    CHECK(ctl_others(&tracker) == CTL_UNKNOWN);
+    const ctl_tracker added = tracker;
+
+    ctl_feed(&tracker, cim_header_1440);
+    ctl_feed(&tracker, row_ours);
+    ctl_feed(&tracker, cim_empty_1440);
+    ctl_quiet(&tracker);
+    CHECK(ctl_others(&tracker) == CTL_ALONE);
+
+    /* A DualSense that was on all along shows up in the same table. */
+    tracker = added;
+    ctl_feed(&tracker, cim_header_1440);
+    ctl_feed(&tracker, row_ours);
+    ctl_feed(&tracker, cim_row_b0300);
+    CHECK(ctl_others(&tracker) == CTL_CONNECTED);
+    ctl_quiet(&tracker);
+    CHECK(ctl_others(&tracker) == CTL_CONNECTED);
+
+    /* Added, with no table yet: connected, not unknown. */
+    ctl_init(&tracker);
+    ctl_feed(&tracker, umm_added);
+    CHECK(ctl_others(&tracker) == CTL_CONNECTED);
+}
+
 static void test_many(void)
 {
     ctl_tracker tracker;
@@ -221,6 +254,7 @@ int main(void)
     test_table();
     test_probe001_sequence();
     test_reconnect();
+    test_silent_start();
     test_many();
     return check_report("controllers");
 }

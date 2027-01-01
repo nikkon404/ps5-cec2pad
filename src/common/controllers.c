@@ -99,6 +99,13 @@ void ctl_init(ctl_tracker *tracker)
     memset(tracker, 0, sizeof(*tracker));
 }
 
+ctl_presence ctl_others(const ctl_tracker *tracker)
+{
+    if (tracker->other_count > 0)
+        return CTL_CONNECTED;
+    return tracker->tables > 0 ? CTL_ALONE : CTL_UNKNOWN;
+}
+
 void ctl_quiet(ctl_tracker *tracker)
 {
     if (!tracker->in_table)

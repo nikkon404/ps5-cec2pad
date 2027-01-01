@@ -16,6 +16,7 @@
    - `cec2pad` **never** disconnects a real DualSense.
    - Because `scePadOpen(user, 0, 0)` fails from a background payload on 14.40, `cec2pad` monitors the kernel log (`127.0.0.1:3232` if a klog server is running, otherwise `/dev/klog`) for `[CIM]` controller tables and `DEVICE_ADDED` / `DEVICE_REMOVED` events.
    - While any real controller is connected (including a newly connecting one that hasn't been assigned a user yet), the virtual pad is removed and nothing is injected. Once the real controller is turned off, the virtual pad is recreated automatically.
+   - The log only prints a table when something changes. If it has been silent since the start (for example, the console was turned on with the TV remote), `cec2pad` adds the virtual pad with no button held, which makes the console print one. If that table lists a real controller, the virtual pad is removed again.
 
 4. **Home Screen & PS Menu Handling (`src/bridge/front.c`)**
    - The PS5 handles HDMI-CEC natively on the Home Screen and in the PS menu, without setting the `intercepted` bit (`0x80000000`).
